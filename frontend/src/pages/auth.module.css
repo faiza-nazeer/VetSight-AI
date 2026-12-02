@@ -1,0 +1,47 @@
+/* Login / register: homepage night backdrop, form centred on a glass card (styled like the homepage Join panel). */
+.wrap { --glass-line: rgba(110, 231, 183, 0.18); position: relative; min-height: 100vh; display: flex; flex-direction: column; color: #e6f5ee; overflow-x: clip;
+  background: radial-gradient(ellipse 90% 60% at 50% 0%, #0d3a29 0%, transparent 60%), radial-gradient(ellipse 70% 50% at 100% 60%, #0a2c20 0%, transparent 60%), linear-gradient(180deg, #061a12 0%, #04130d 40%, #030e09 100%); }
+.top { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 1rem clamp(1rem, 4vw, 3rem); }
+.brand { display: inline-flex; align-items: center; gap: 0.6rem; color: #fff; text-decoration: none; }
+.brand img { width: 40px; height: auto; filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.4)); }
+.brand span { font-family: 'Bricolage Grotesque', 'Source Sans 3', sans-serif; font-weight: 700; font-size: 1.2rem; letter-spacing: -0.02em; }
+.brand b { color: #f0c45c; }
+.center { position: relative; z-index: 1; flex: 1; display: grid; place-items: center; padding: 1rem clamp(1rem, 4vw, 2rem) 3rem; }
+.glass { width: 100%; max-width: 460px; padding: clamp(1.6rem, 4vw, 2.4rem); border-radius: 28px; color: #e6f5ee;
+  background: radial-gradient(ellipse at 50% 0%, rgba(52, 211, 153, 0.24), transparent 70%), rgba(10, 38, 29, 0.55);
+  border: 1px solid var(--glass-line); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 60px -20px rgba(52, 211, 153, 0.35);
+  animation: cardIn 0.8s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes cardIn { from { opacity: 0; transform: translateY(30px) scale(0.98); } }
+.glass h1, .glass h2, .glass h3, .glass h4 { color: #fff; }
+.glass h1 { font-size: 2rem; text-align: center; }
+.glass p { color: #a7c9b9 !important; }
+.glass label, .glass legend { color: #cfe3d8 !important; }
+.glass input:not([type='checkbox']):not([type='radio']), .glass select, .glass textarea { background: rgba(4, 19, 13, 0.55) !important; border-color: rgba(110, 231, 183, 0.2) !important; color: #fff !important; }
+.glass input:focus, .glass select:focus { border-color: #34d399 !important; box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.18) !important; }
+.glass select option { background: #061a12; color: #fff; }
+.glass button[type='submit'] { background: linear-gradient(135deg, #6ee7b7, #1fb67e); color: #04130d; border: 0; border-radius: 999px; box-shadow: 0 10px 40px -8px rgba(52, 211, 153, 0.65); }
+.glass button[type='submit']:hover:not(:disabled) { background: linear-gradient(135deg, #8ef0c8, #27c88c); }
+.glass a { color: #6ee7b7; font-weight: 600; }
+.langBtn { display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid var(--line-soft); background: #fff; border-radius: 12px; min-height: 40px; padding: 0 0.8rem; font-weight: 600; cursor: pointer; color: var(--ink-2); }
+.langBtnLight { border-color: rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.06); color: #fff; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+.switch { margin-top: 1.25rem; text-align: center; }
+.demo { margin-top: 1.5rem; padding: 1.1rem; border: 1px dashed rgba(240, 196, 92, 0.5); border-radius: 16px; background: rgba(4, 19, 13, 0.45); }
+.demo button { background: rgba(255, 255, 255, 0.05); color: #e6f5ee; border-color: rgba(110, 231, 183, 0.25); }
+.demo button:hover:not(:disabled) { background: rgba(52, 211, 153, 0.15) !important; border-color: #34d399 !important; }
+.demo h4 { margin: 0 0 0.5rem; font-size: 0.95rem; }
+.demoRow { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.otpRow { display: flex; gap: 0.5rem; justify-content: center; direction: ltr; margin: 1rem 0; }
+.otpBox { width: 48px; height: 56px; text-align: center; font-size: 1.4rem; font-weight: 700; border: 1.5px solid rgba(110, 231, 183, 0.25); border-radius: 14px; background: rgba(4, 19, 13, 0.55); color: #fff; }
+.otpBox:focus { outline: none; border-color: var(--green-600); box-shadow: 0 0 0 4px var(--green-100); }
+.roleGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; margin-bottom: 1rem; }
+.roleCard { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.9rem 0.4rem; border: 1.5px solid rgba(110, 231, 183, 0.2); border-radius: 16px; background: rgba(4, 19, 13, 0.45); color: #e6f5ee; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; font-weight: 600; text-align: center; }
+.roleCard[aria-checked='true'] { border-color: #34d399; background: rgba(52, 211, 153, 0.14); box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.15), 0 0 24px -6px rgba(52, 211, 153, 0.7); }
+.roleCard svg { color: #6ee7b7; }
+.roleCard small { font-weight: 400; color: #8fb9a5; line-height: 1.4; }
+
+
+@media (prefers-reduced-motion: reduce) { .glass { animation: none; } }
+.glass button[type='submit'] { background-color: #1fb67e; }
+.glass button[type='submit']:hover:not(:disabled) { background-color: #27c88c; filter: brightness(1.06); }

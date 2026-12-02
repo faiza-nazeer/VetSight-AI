@@ -1,0 +1,7 @@
+/* Shared night backdrop: plexus canvas + drifting glows. */
+.canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.glowA, .glowB { position: fixed; border-radius: 50%; filter: blur(90px); pointer-events: none; z-index: 0; opacity: 0.5; }
+.glowA { width: 520px; height: 520px; top: -160px; inset-inline-start: -120px; background: radial-gradient(circle, rgba(31, 182, 126, 0.45), transparent 70%); animation: drift 18s ease-in-out infinite alternate; }
+.glowB { width: 460px; height: 460px; bottom: -140px; inset-inline-end: -100px; background: radial-gradient(circle, rgba(242, 160, 61, 0.18), transparent 70%); animation: drift 22s ease-in-out infinite alternate-reverse; }
+@keyframes drift { to { transform: translate(80px, 60px) scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { .glowA, .glowB { animation: none; } }

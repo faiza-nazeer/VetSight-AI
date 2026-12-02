@@ -1,0 +1,120 @@
+:root {
+  /* Forest: the brand. 900 is the sidebar, 800 is the dark card / primary button. */
+  --green-900: #0a261d;
+  --green-800: #0f3b2d;
+  --green-700: #15513e;
+  --green-600: #0f8a5f;
+  --green-500: #1fb67e;
+  --green-200: #c6e7d8;
+  --green-100: #e1f4eb;
+  --green-50: #f1faf5;
+  --mint: #34d399;
+  --mint-soft: #bff3dc;
+
+  /* Amber: warnings, pending states, the avatar. (token names kept so older pages inherit) */
+  --wheat-600: #a45a0c;
+  --wheat-500: #f2a03d;
+  --wheat-200: #f9d9a8;
+  --wheat-100: #fdf1e0;
+
+  --water-700: #1d5b78;
+  --water-600: #2b7ba3;
+  --water-100: #e4f0f6;
+
+  --ink: #0f1f19;
+  --ink-2: #3b4a43;
+  --ink-3: #6b7a73;
+  --line: #dde5e1;
+  --line-soft: #e9eeec;
+  --paper: #f5f7f6;
+  --white: #ffffff;
+  --risk-low: #0f8a5f;
+  --risk-low-bg: #e2f5ec;
+  --risk-med: #d9822b;
+  --risk-med-bg: #fdf1e0;
+  --risk-high: #e03e43;
+  --risk-high-bg: #fdeced;
+
+  --font-head: 'Bricolage Grotesque', 'Source Sans 3', system-ui, sans-serif;
+  --font-body: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --lh-body: 1.55;
+  --lh-head: 1.15;
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 20px;
+  --shadow-sm: 0 1px 2px rgba(10, 38, 29, 0.04);
+  --shadow-md: 0 16px 40px -12px rgba(10, 38, 29, 0.22);
+  --sidebar-w: 272px;
+  --topbar-h: 76px;
+
+  /* The radar grid: dark tile with a fine graticule. Used on the risk tile and the sign-in panel. */
+  --grid-line: rgba(52, 211, 153, 0.09);
+}
+
+html[lang='ur'] {
+  --font-head: 'Noto Nastaliq Urdu', 'Source Sans 3', serif;
+  --font-body: 'Noto Nastaliq Urdu', 'Source Sans 3', serif;
+  --lh-body: 2.1;
+  --lh-head: 1.9;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: var(--lh-body);
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+}
+
+html[lang='ur'] body { font-size: 0.95rem; letter-spacing: 0; }
+
+h1, h2, h3, h4 {
+  font-family: var(--font-head);
+  line-height: var(--lh-head);
+  margin: 0 0 0.5em;
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+html[lang='ur'] h1, html[lang='ur'] h2, html[lang='ur'] h3, html[lang='ur'] h4 { letter-spacing: 0; }
+
+h1 { font-size: clamp(1.8rem, 1.2rem + 2.6vw, 3rem); }
+h2 { font-size: clamp(1.35rem, 1.1rem + 1vw, 1.75rem); }
+h3 { font-size: 1.15rem; }
+p { margin: 0 0 1em; max-width: 70ch; }
+a { color: var(--green-600); }
+img, svg { max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+ul { padding-inline-start: 1.2em; margin: 0 0 1em; }
+
+:focus-visible {
+  outline: 3px solid var(--green-500);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+.flip-rtl { display: inline-block; }
+[dir='rtl'] .flip-rtl { transform: scaleX(-1); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
