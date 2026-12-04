@@ -52,9 +52,9 @@ function seed() {
     mk({ _id: 'u_vet4', role: 'vet', name: 'Dr. Bilal Hussain', email: 'bilal@example.com', phone: '03011119999', specialty: 'Large Animal Surgery', clinicAddress: 'Sargodha Road Clinic', location: loc('Sargodha'), status: 'pending', availableSlots: [], createdAt: iso(now - 1 * DAY) }),
   ];
   const farms = [
-    { _id: 'f1', ownerId: 'u_farmer1', femaleCount: 8, maleCount: 4, cattleCount: 12, region: 'Chiniot', address: 'Chak 12 JB, Village Road, Chiniot', createdAt: iso(now - 38 * DAY) },
-    { _id: 'f2', ownerId: 'u_farmer2', femaleCount: 14, maleCount: 6, cattleCount: 20, region: 'Faisalabad', address: 'Chak 55 GB, Jhang Road, Faisalabad', createdAt: iso(now - 30 * DAY) },
-  ];
+  { _id: 1, ownerId: 'u_farmer1', femaleCount: 8, maleCount: 4, cattleCount: 12, region: 'Chiniot', address: 'Chak 12 JB, Village Road, Chiniot', createdAt: iso(now - 38 * DAY) },
+  { _id: 2, ownerId: 'u_farmer2', femaleCount: 14, maleCount: 6, cattleCount: 20, region: 'Faisalabad', address: 'Chak 55 GB, Jhang Road, Faisalabad', createdAt: iso(now - 30 * DAY) },
+];
   const records = [
     { _id: 'r1', farmId: 'f1', imageId: 'IMG-7K2M9A', ageYears: 4, gender: 'female', weightKg: 380, diagnosis: { disease: 'LSD', imageUrl: '', modelVersion: 'v0.1' }, treatmentInfo: 'Isolate animal, consult vet within 48 hours', status: 'recovered', referredToDoctor: true, createdAt: iso(now - 18 * DAY) },
     { _id: 'r2', farmId: 'f1', imageId: 'IMG-3F8Q1D', ageYears: 3, gender: 'male', weightKg: 420, diagnosis: { disease: 'Healthy', imageUrl: '', modelVersion: 'v0.1' }, treatmentInfo: '', status: 'healthy', referredToDoctor: false, createdAt: iso(now - 3 * DAY) },
@@ -94,6 +94,35 @@ function load() {
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* ignore */ } }
 db = load();
+// ---------- Farm ID migration ----------
+// Convert all farm IDs into sequential integers and update references.
+
+const farmIdMap = new Map();
+
+db.farms.forEach((farm, index) => {
+  const oldId = String(farm._id);
+  const newId = index + 1;
+
+  farmIdMap.set(oldId, newId);
+
+  // Support old demo references such as f1, f2.
+  farmIdMap.set(`f${index + 1}`, newId);
+
+  farm._id = newId;
+});
+
+// Update all existing farm references.
+['records', 'appointments', 'prescriptions'].forEach((key) => {
+  (db[key] || []).forEach((item) => {
+    const oldId = String(item.farmId);
+
+    if (farmIdMap.has(oldId)) {
+      item.farmId = farmIdMap.get(oldId);
+    }
+  });
+});
+
+save();
 db.users.forEach((u) => { if (u.role === 'vet' && u.status === 'active') u.availableSlots = futureSlots(u.availableSlots); });
 save();
 
@@ -114,7 +143,10 @@ function kmBetween(a, b) {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
-const ownsFarm = (u, farmId) => db.farms.some((f) => f._id === farmId && f.ownerId === u._id);
+const ownsFarm = (u, farmId) =>
+  db.farms.some(
+    (f) => Number(f._id) === Number(farmId) && f.ownerId === u._id
+  );
 function popAppt(a) {
   const farm = db.farms.find((f) => f._id === a.farmId);
   const doc = db.users.find((u) => u._id === a.doctorId);
@@ -228,17 +260,49 @@ export const api = {
   // farms
   async listFarms() { const u = me(); return wait(db.farms.filter((f) => f.ownerId === u._id)); },
   async saveFarm(p) {
-    const u = me();
-    if (!p.region || !isCount(p.femaleCount) || !isCount(p.maleCount) || !(Number(p.femaleCount) + Number(p.maleCount) >= 1) || String(p.address || '').trim().length < 5) throw new MockError('invalid_input');
-    const fields = { region: p.region, femaleCount: Number(p.femaleCount), maleCount: Number(p.maleCount), cattleCount: Number(p.femaleCount) + Number(p.maleCount), address: String(p.address).trim() };
-    if (p._id) {
-      const f = db.farms.find((x) => x._id === p._id && x.ownerId === u._id);
-      if (!f) throw new MockError('not_found');
-      Object.assign(f, fields); save(); return wait(f);
-    }
-    const f = { _id: `f_${uid()}`, ownerId: u._id, ...fields, createdAt: iso(Date.now()) };
-    db.farms.push(f); save(); return wait(f);
-  },
+  const u = me();
+
+  if (!p.region || !isCount(p.femaleCount) ||
+      !isCount(p.maleCount) ||
+      !(Number(p.femaleCount) + Number(p.maleCount) >= 1) ||
+      String(p.address || '').trim().length < 5) {
+    throw new MockError('invalid_input');
+  }
+
+  const fields = {
+    region: p.region,
+    femaleCount: Number(p.femaleCount),
+    maleCount: Number(p.maleCount),
+    cattleCount: Number(p.femaleCount) + Number(p.maleCount),
+    address: String(p.address).trim()
+  };
+
+  if (p._id) {
+    const f = db.farms.find(
+      (x) => x._id === Number(p._id) && x.ownerId === u._id
+    );
+
+    if (!f) throw new MockError('not_found');
+
+    Object.assign(f, fields);
+    save();
+    return wait(f);
+  }
+
+  const nextId = Math.max(0, ...db.farms.map(f => Number(f._id) || 0)) + 1;
+
+  const f = {
+    _id: nextId,
+    ownerId: u._id,
+    ...fields,
+    createdAt: iso(Date.now())
+  };
+
+  db.farms.push(f);
+  save();
+
+  return wait(f);
+},
   async deleteFarm(id) {
     const u = me();
     db.farms = db.farms.filter((f) => !(f._id === id && f.ownerId === u._id));

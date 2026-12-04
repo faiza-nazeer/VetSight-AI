@@ -63,7 +63,14 @@ export default function Farm() {
             return (
               <Card key={f._id}>
                 <div className={`${s.row} ${s.between}`} style={{ marginBottom: '0.75rem' }}>
-                  <h3 style={{ margin: 0 }}>{districtLabel(f.region, lang)}</h3>
+                  <div>
+  <h3 style={{ margin: 0 }}>
+    Farm ID: {f._id}
+  </h3>
+  <span className={s.muted}>
+    {districtLabel(f.region, lang)}
+  </span>
+</div>
                 </div>
                 <dl className={s.kv}>
                   <dt>{t('farm.address')}</dt><dd style={{ fontWeight: 400 }}><MapPin size={14} aria-hidden="true" style={{ verticalAlign: '-2px' }} /> {f.address || '–'}</dd>

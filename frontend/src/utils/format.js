@@ -4,17 +4,31 @@ const loc = (lang) => (lang === 'ur' ? 'ur-PK' : 'en-GB');
 
 export function fmtDate(v, lang = 'en') {
   if (!v) return '';
+
   const d = new Date(v);
   if (Number.isNaN(d.getTime())) return '';
-  return new Intl.DateTimeFormat(loc(lang), { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+
+  return new Intl.DateTimeFormat(loc(lang), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Karachi',
+  }).format(d);
 }
 
 export function fmtDateTime(v, lang = 'en') {
   if (!v) return '';
+
   const d = new Date(v);
   if (Number.isNaN(d.getTime())) return '';
+
   return new Intl.DateTimeFormat(loc(lang), {
-    day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'Asia/Karachi',
   }).format(d);
 }
 

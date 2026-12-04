@@ -1,0 +1,31 @@
+# Python virtual environments
+backend/.venv/
+.venv/
+venv/
+
+# Large trained models
+backend/models/*.pth
+backend/models/**/*.pth
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Database
+backend/*.db
+backend/*.db-*
+
+# User uploads
+backend/uploads/
+
+# Downloaded wheels
+backend/wheels/

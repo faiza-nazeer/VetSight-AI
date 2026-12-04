@@ -1,61 +1,104 @@
+
 import http from './client';
 import { api as mockApi } from './mock';
 
-// "true" (default) -> built-in demo data. "false" -> real FastAPI backend.
-export const USE_MOCK = String(import.meta.env.VITE_USE_MOCK ?? 'true') !== 'false';
-
 const d = (p) => p.then((r) => r.data);
 
-// Real backend. Every route is documented in API_CONTRACT.md.
-const real = {
-  // auth
-  login: (email, password) => d(http.post('/auth/login', { email, password })),
-  register: (payload) => d(http.post('/auth/register', payload)),
-  verifyOtp: (email, otp) => d(http.post('/auth/verify-otp', { email, otp })),
-  resendOtp: (email) => d(http.post('/auth/resend-otp', { email })),
-  me: () => d(http.get('/auth/me')),
-  updateProfile: (payload) => d(http.patch('/users/me', payload)),
-  // farms
-  listFarms: () => d(http.get('/farms')),
-  saveFarm: (p) => (p._id ? d(http.put(`/farms/${p._id}`, p)) : d(http.post('/farms', p))),
-  deleteFarm: (id) => d(http.delete(`/farms/${id}`)),
-  // detection and records
-  detectDisease: (farmId, details, file) => {
-    const fd = new FormData();
-    fd.append('farmId', farmId);
-    ['ageYears', 'gender', 'weightKg'].forEach((k) => {
-      if (details[k] !== undefined && details[k] !== null && details[k] !== '') fd.append(k, details[k]);
-    });
-    fd.append('image', file);
-    return d(http.post('/detections', fd));
+// =====================================================
+// FASTAPI: DISEASE PREDICTIONS
+// =====================================================
+
+// Convert backend response into the structure
+// currently expected by Records.jsx.
+
+const normalizePrediction = (record) => ({
+  _id: record._id ?? record.id,
+  farmId: Number(record.farmId ?? record.farm_id),
+  imageId: record.imageId ?? record.image_id,
+  ageYears: record.ageYears ?? record.age_years ?? null,
+  gender: String(record.gender || '').toLowerCase(),
+  weightKg: record.weightKg ?? record.weight_kg ?? null,
+
+  diagnosis: {
+    disease: record.disease ?? record.predicted_disease,
+    confidence: Number(record.confidence ?? 0),
+    imageUrl: record.imageUrl ?? record.image_url ?? '',
+    modelVersion: record.modelVersion ?? record.model_version ?? '',
   },
-  listRecords: (params = {}) => d(http.get('/health-records', { params })),
-  listDiseases: () => d(http.get('/diseases')),
-  // chatbot
-  sendChatMessage: (p) => d(http.post('/chat/message', p)),
-  // risk
-  listRisk: (params) => d(http.get('/risk-predictions', { params })),
-  // vets and appointments
-  listVets: (region) => d(http.get('/vets', { params: region ? { region } : {} })),
-  listAppointments: () => d(http.get('/appointments')),
-  bookAppointment: (p) => d(http.post('/appointments', p)),
-  updateAppointment: (id, p) => d(http.patch(`/appointments/${id}/status`, p)),
-  savePrescription: (appointmentId, p) => d(http.post(`/appointments/${appointmentId}/prescription`, p)),
-  listPrescriptions: () => d(http.get('/prescriptions')),
-  saveAvailability: (slots) => d(http.put('/users/me/availability', { availableSlots: slots })),
-  // notifications and feedback
-  listNotifications: () => d(http.get('/notifications')),
-  markNotificationRead: (id) => d(http.patch(`/notifications/${id}/read`)),
-  markAllRead: () => d(http.patch('/notifications/read-all')),
-  sendFeedback: (p) => d(http.post('/feedback', p)),
-  // admin
-  adminStats: () => d(http.get('/admin/stats')),
-  adminUsers: () => d(http.get('/admin/users')),
-  adminSetUserStatus: (id, status) => d(http.patch(`/admin/users/${id}/status`, { status })),
-  adminDeleteUser: (id) => d(http.delete(`/admin/users/${id}`)),
-  adminSaveDisease: (p) => d(http.put(`/admin/diseases/${p.id}`, p)),
-  adminListFeedback: () => d(http.get('/admin/feedback')),
-  adminUpdateFeedback: (id, status) => d(http.patch(`/admin/feedback/${id}`, { status })),
+
+  prediction_status: record.prediction_status ?? 'completed',
+  status: record.prediction_status ?? 'completed',
+  createdAt: record.createdAt ?? record.created_at,
+});
+
+// GET ALL PREDICTIONS
+// Optional farmId filter.
+
+const listPredictionsWithFastAPI = async (farmId) => {
+  const response = await http.get('/predictions/', {
+    params: farmId ? { farm_id: farmId } : {},
+  });
+
+  const records = response.data;
+
+  if (!Array.isArray(records)) {
+    throw new Error('Invalid predictions response from server');
+  }
+
+  return records.map(normalizePrediction);
 };
 
-export const api = USE_MOCK ? mockApi : real;
+// GET SINGLE PREDICTION
+
+const getPredictionWithFastAPI = async (id) => {
+  const response = await http.get(`/predictions/${id}`);
+  return normalizePrediction(response.data);
+};
+
+// =====================================================
+// FASTAPI: IMAGE DETECTION
+// =====================================================
+
+const detectDiseaseWithFastAPI = async (farmId, details, file) => {
+  const fd = new FormData();
+
+  fd.append('farmId', String(farmId));
+  fd.append('ageYears', String(details.ageYears));
+  fd.append('gender', details.gender);
+
+  if (
+    details.weightKg !== undefined &&
+    details.weightKg !== null &&
+    details.weightKg !== ''
+  ) {
+    fd.append('weightKg', String(details.weightKg));
+  }
+
+  fd.append('image', file);
+
+  return d(
+    http.post('/detections', fd)
+  );
+};
+
+// =====================================================
+// API EXPORT
+// =====================================================
+
+// Other modules still use mock APIs for now.
+// Predictions and image detection use FastAPI.
+
+export const api = {
+  ...mockApi,
+
+  detectDisease: detectDiseaseWithFastAPI,
+
+  listRecords: listPredictionsWithFastAPI,
+
+  listPredictions: listPredictionsWithFastAPI,
+
+  getPrediction: getPredictionWithFastAPI,
+};
+
+export const USE_MOCK = true;
+export const USE_FASTAPI_PREDICTIONS = true;

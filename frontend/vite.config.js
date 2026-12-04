@@ -1,15 +1,25 @@
-import { defineConfig } from 'vite';
+
+import { defineConfig, searchForWorkspaceRoot } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// base './' keeps asset URLs relative, so the build works on any host or sub-path
-// (Netlify, Vercel, GitHub Pages, Nginx folder, S3, etc.).
 export default defineConfig({
   base: './',
+
   plugins: [react()],
-  server: { port: 5173, host: true },
+
+  server: {
+    fs: {
+      allow: [
+        searchForWorkspaceRoot(process.cwd()),
+        'C:/VetSight-AI',
+      ],
+    },
+  },
+
   build: {
     sourcemap: false,
     chunkSizeWarningLimit: 900,
+
     rollupOptions: {
       output: {
         manualChunks: {
