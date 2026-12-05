@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Languages } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
-import { USE_MOCK } from '../api/services';
+import { USE_MOCK_AUTH } from '../api/services';
 import { Alert, Button, Field, Input } from '../components/ui';
 import { useErrorText } from '../utils/useApiError';
 import s from './auth.module.css';
@@ -71,7 +71,7 @@ export default function Login() {
           </form>
           <p className={s.switch}>{t('auth.noAccount')} <Link to="/register">{t('auth.createAccount')}</Link></p>
 
-          {USE_MOCK && (
+          {USE_MOCK_AUTH && (
             <div className={s.demo}>
               <h4>{t('auth.demoAccounts')}</h4>
               <div className={s.demoRow}>
