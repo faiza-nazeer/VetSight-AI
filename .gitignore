@@ -29,3 +29,8 @@ backend/uploads/
 
 # Downloaded wheels
 backend/wheels/
+# Authentication backend secrets and virtual environment
+backend/auth_backend/.env
+backend/auth_backend/.venv/
+backend/auth_backend/__pycache__/
+backend/auth_backend/**/*.pyc

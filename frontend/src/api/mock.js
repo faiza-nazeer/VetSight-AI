@@ -128,11 +128,38 @@ save();
 
 // ---------- helpers ----------
 const strip = ({ password, ...u }) => u;
-function me() {
-  const u = db.users.find((x) => x._id === getToken());
-  if (!u) throw new MockError('unauthorized');
-  return u;
-}
+ function me() {
+      let u = db.users.find((x) => x._id === getToken());
+      if (!u) {
+        // Logged in with the real FastAPI backend: use a local copy of that user for the demo modules.
+        let real = null;
+        try { real = JSON.parse(localStorage.getItem('vs_real_user') || 'null'); } catch { real = null; }
+        if (real && real._id) {
+          u = db.users.find((x) => x._id === real._id);
+          if (!u) {
+            u = {
+              _id: real._id,
+              role: real.role,
+              name: real.name,
+              email: real.email,
+              phone: real.phone || '',
+              password: '',
+              status: 'active',
+              createdAt: real.createdAt || iso(Date.now()),
+              location: real.location,
+              ...(real.role === 'vet'
+                ? { specialty: real.specialty || '', clinicAddress: real.clinicAddress || '', availableSlots: real.availableSlots || [] }
+                : {}),
+            };
+            db.users.push(u);
+            save();
+          }
+        }
+      }
+      if (!u) throw new MockError('unauthorized');
+      return u;
+    }
+ 
 const userName = (id) => db.users.find((u) => u._id === id)?.name || '';
 function notify(userId, type, message) {
   db.notifications.unshift({ _id: uid(), userId, type, message, isRead: false, createdAt: iso(Date.now()) });
