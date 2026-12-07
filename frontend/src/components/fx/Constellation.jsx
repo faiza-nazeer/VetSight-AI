@@ -16,8 +16,8 @@ export default function Constellation() {
       w = window.innerWidth; h = window.innerHeight;
       canvas.width = w * dpr; canvas.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.round(Math.min(130, (w * h) / 8500));
-      pts = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35, r: Math.random() * 1.9 + 0.8, gold: Math.random() < 0.28 }));
+      const n = Math.round(Math.min(170, (w * h) / 6800));
+      pts = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - 0.5) * 0.72, vy: (Math.random() - 0.5) * 0.72, r: Math.random() * 1.9 + 0.8, gold: Math.random() < 0.28 }));
     };
     const draw = () => {
       ctx.clearRect(0, 0, w, h);
@@ -26,13 +26,13 @@ export default function Constellation() {
         if (p.x < 0 || p.x > w) p.vx *= -1;
         if (p.y < 0 || p.y > h) p.vy *= -1;
         const dx = mouse.x - p.x, dy = mouse.y - p.y, d = Math.hypot(dx, dy);
-        if (d < 180 && !reduce) { p.x += dx * 0.004; p.y += dy * 0.004; }
+        if (d < 220 && !reduce) { p.x += dx * 0.007; p.y += dy * 0.007; }
       }
       for (let i = 0; i < pts.length; i++) {
         const a = pts[i];
         for (let j = i + 1; j < pts.length; j++) {
           const b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
-          if (d < 150) { const al = (1 - d / 150) * 0.5; ctx.strokeStyle = a.gold || b.gold ? `rgba(240, 196, 92, ${al})` : `rgba(110, 231, 183, ${al * 0.85})`; ctx.lineWidth = a.gold && b.gold ? 1.3 : 1; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+          if (d < 175) { const al = (1 - d / 175) * 0.58; ctx.strokeStyle = a.gold || b.gold ? `rgba(240, 196, 92, ${al})` : `rgba(110, 231, 183, ${al * 0.85})`; ctx.lineWidth = a.gold && b.gold ? 1.3 : 1; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
         }
         const md = Math.hypot(a.x - mouse.x, a.y - mouse.y);
         if (md < 180) { ctx.strokeStyle = `rgba(245, 200, 90, ${(1 - md / 180) * 0.7})`; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke(); }

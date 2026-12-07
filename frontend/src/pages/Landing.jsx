@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { HOME_BY_ROLE, useAuth } from '../context/AuthContext';
 import { Bell, CalendarCheck, Languages, Map, MessageCircle, ScanSearch, Store, ArrowRight, ChevronDown, Home, LayoutGrid, Route as RouteIcon, Users, Rocket, Sprout, Stethoscope, ShieldCheck } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { DISEASE_IDS } from '../data/diseases';
@@ -97,6 +98,9 @@ function Visual({ k, t }) {
 
 export default function Landing() {
   const { t, lang, setLang } = useI18n();
+  const { user } = useAuth();
+  const accountLabel = user?.name || t('auth.login');
+  const accountTarget = user ? HOME_BY_ROLE[user.role] : '/login';
   const root = useRef(null);
   const [active, setActive] = useState('home');
   useScrollFx(root, setActive);
@@ -121,8 +125,8 @@ export default function Landing() {
           <button type="button" className={s.langBtn} onClick={() => setLang(lang === 'en' ? 'ur' : 'en')} aria-label={t('lang.switch')}>
             <Languages size={18} aria-hidden="true" /><span lang={lang === 'en' ? 'ur' : 'en'}>{lang === 'en' ? 'اردو' : 'English'}</span>
           </button>
-          <Link to="/login" className={s.navGhost}>{t('auth.login')}</Link>
-          <Link to="/register" className={s.navSolid}>{t('auth.register')}</Link>
+          <Link to={accountTarget} className={s.navGhost}>{accountLabel}</Link>
+          {!user && <Link to="/register" className={s.navSolid}>{t('auth.register')}</Link>}
         </div>
       </header>
 
@@ -136,8 +140,8 @@ export default function Landing() {
         <h1 className={s.title}>{t('land.title')}</h1>
         <p className={s.lead}>{t('land.lead')}</p>
         <div className={s.ctas}>
-          <Link to="/register" className={s.ctaMain}>{t('land.ctaPrimary')} <ArrowRight size={18} className="flip-rtl" aria-hidden="true" /></Link>
-          <Link to="/login" className={s.ctaGhost}>{t('auth.login')}</Link>
+          {!user && <Link to="/register" className={s.ctaMain}>{t('land.ctaPrimary')} <ArrowRight size={18} className="flip-rtl" aria-hidden="true" /></Link>}
+          <Link to={accountTarget} className={s.ctaGhost}>{accountLabel}</Link>
         </div>
         <div className={s.diseases} aria-label={t('land.diseasesLabel')}>
           {DISEASE_IDS.map((d) => <span key={d} className={s.disease}><i />{t(`disease.short.${d}`)}</span>)}
@@ -187,7 +191,8 @@ export default function Landing() {
       <section id="sec-join" data-panel="join" className={`${s.panel} ${s.cta}`}>
         <h2>{t('land.ctaTitle')}</h2>
         <p>{t('land.ctaText')}</p>
-        <Link to="/register" className={s.ctaMain}>{t('land.ctaPrimary')} <ArrowRight size={18} className="flip-rtl" aria-hidden="true" /></Link>
+        {!user && <Link to="/register" className={s.ctaMain}>{t('land.ctaPrimary')} <ArrowRight size={18} className="flip-rtl" aria-hidden="true" /></Link>}
+        {user && <Link to={accountTarget} className={s.ctaMain}>{accountLabel} <ArrowRight size={18} className="flip-rtl" aria-hidden="true" /></Link>}
       </section>
       </main>
 

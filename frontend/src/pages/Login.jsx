@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Languages } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { HOME_BY_ROLE, useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { USE_MOCK_AUTH } from '../api/services';
 import { Alert, Button, Field, Input } from '../components/ui';
@@ -41,6 +41,7 @@ export function AuthShell({ children }) {
 export default function Login() {
   const { t } = useI18n();
   const { login } = useAuth();
+  const navigate = useNavigate();
   const errText = useErrorText();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -52,7 +53,7 @@ export default function Login() {
     setError('');
     if (!email.trim() || !password) { setError(t('val.required')); return; }
     setBusy(true);
-    try { await login(email.trim(), password); } catch (err) { setError(errText(err)); setBusy(false); }
+    try { const user = await login(email.trim(), password); navigate(HOME_BY_ROLE[user.role], { replace: true }); } catch (err) { setError(errText(err)); setBusy(false); }
   };
 
   return (

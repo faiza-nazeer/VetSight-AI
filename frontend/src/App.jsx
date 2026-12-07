@@ -1,9 +1,8 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import { PublicOnly, RequireAuth, RequireRole } from './components/RouteGuards';
 import AppShell from './components/layout/AppShell';
 import { Loading } from './components/ui';
-import { useAuth, HOME_BY_ROLE } from './context/AuthContext';
 
 import Landing from './pages/Landing';
 import Login from './pages/Login';
@@ -34,8 +33,7 @@ import AdminFeedback from './pages/admin/Feedback';
 const RiskMap = lazy(() => import('./pages/farmer/RiskMap'));
 
 function Home() {
-  const { user } = useAuth();
-  return user ? <Navigate to={HOME_BY_ROLE[user.role]} replace /> : <Landing />;
+  return <Landing />;
 }
 
 export default function App() {

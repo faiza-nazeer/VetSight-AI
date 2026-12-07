@@ -67,7 +67,13 @@ const getConfidence = (r) =>
   r?.confidence ?? r?.diagnosis?.confidence ?? null;
 
 const getImageUrl = (r) =>
-  r?.diagnosis?.imageUrl || r?.imageUrl || '';
+  r?.diagnosis?.imageUrl ||
+  r?.imageUrl ||
+  r?.image_url ||
+  r?.uploadedImageUrl ||
+  r?.uploadedImage?.url ||
+  r?.image?.url ||
+  '';
 
 const getStatus = (r) =>
   r?.prediction_status || r?.predictionStatus || r?.status || '';
@@ -250,6 +256,7 @@ export default function Records() {
             <thead>
               <tr>
                 <th>{t('rec.date')}</th>
+                <th>Image</th>
                 <th>{t('rec.imageId')}</th>
                 <th>Farm ID</th>
                 <th>{t('rec.disease')}</th>
@@ -268,7 +275,27 @@ export default function Records() {
                 return (
                   <tr key={r._id}>
                     <td>
-                    {getRecordDate(r, lang)}
+                      {getRecordDate(r, lang)}
+                    </td>
+
+                    <td>
+                      {getImageUrl(r) ? (
+                        <img
+                          src={getImageUrl(r)}
+                          alt={`Uploaded cattle image ${r.imageId ?? ''}`}
+                          loading="lazy"
+                          style={{
+                            width: 76,
+                            height: 58,
+                            objectFit: 'cover',
+                            borderRadius: 9,
+                            border: '1px solid var(--line)',
+                            display: 'block',
+                          }}
+                        />
+                      ) : (
+                        <span className={s.muted}>No image</span>
+                      )}
                     </td>
 
                     <td dir="ltr">

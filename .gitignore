@@ -34,3 +34,8 @@ backend/auth_backend/.env
 backend/auth_backend/.venv/
 backend/auth_backend/__pycache__/
 backend/auth_backend/**/*.pyc
+# Dependencies and environment files
+**/node_modules/
+**/.env
+**/.env.*
+VetSight-AI-main*/.env.example
