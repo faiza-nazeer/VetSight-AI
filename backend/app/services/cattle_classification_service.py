@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 import torch
@@ -18,7 +17,7 @@ MODEL_PATH = (
     BASE_DIR
     / "models"
     / "cattle_classifier"
-    / "vetsight_resnet50_best.pth"
+    / "cattle_resnet50_best.pth"
 )
 
 # Must match training class_to_idx order
@@ -164,9 +163,25 @@ class CattleClassificationService:
         self.model.to(self.device)
         self.model.eval()
 
+        # FIX: new checkpoints store "best_val_f1" (no "best_accuracy" key)
+        if "best_accuracy" in checkpoint:
+            self.best_accuracy = checkpoint["best_accuracy"] * 100
+            self.best_metric_name = "Best Accuracy"
+        elif "best_val_f1" in checkpoint:
+            self.best_accuracy = checkpoint["best_val_f1"] * 100
+            self.best_metric_name = "Best Validation Macro F1"
+        else:
+            self.best_accuracy = None
+            self.best_metric_name = "Best Accuracy"
+
         print("VetSight Cattle Classifier loaded successfully!")
         print("Classes:", CLASS_NAMES)
         print("Checkpoint Epoch:", self.checkpoint_epoch)
+        print(
+                    self.best_metric_name + ":",
+                    round(self.best_accuracy, 2) if self.best_accuracy is not None else "N/A",
+                    "%" if self.best_accuracy is not None else ""
+                )
         print("===============================================\n")
 
     # =================================================
@@ -227,7 +242,9 @@ class CattleClassificationService:
 
             "model": "VetSight ResNet50 Cattle Classifier",
 
-            "checkpoint_epoch": self.checkpoint_epoch
+            "checkpoint_epoch": self.checkpoint_epoch,
+
+            
 
         }
 

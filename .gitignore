@@ -3,9 +3,6 @@ backend/.venv/
 .venv/
 venv/
 
-# Large trained models
-backend/models/*.pth
-backend/models/**/*.pth
 
 # Python cache
 __pycache__/

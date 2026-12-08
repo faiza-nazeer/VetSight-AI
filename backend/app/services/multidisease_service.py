@@ -1,5 +1,4 @@
-﻿
-from pathlib import Path
+﻿from pathlib import Path
 
 import torch
 import torch.nn as nn
@@ -18,7 +17,8 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 CHECKPOINT_PATH = (
     BASE_DIR
     / "models"
-    / "best_resnet50.pth"
+    / "disease_detection"
+    / "disease_resnet50_best.pth"
 )
 
 DEVICE = torch.device(
@@ -79,7 +79,11 @@ class MultiDiseaseModelService:
             weights_only=True
         )
 
-        self.class_names = checkpoint["classes"]
+        # FIX: new checkpoints use "class_names" (old ones used "classes")
+        if "class_names" in checkpoint:
+            self.class_names = checkpoint["class_names"]
+        else:
+            self.class_names = checkpoint["classes"]
 
         if self.class_names != EXPECTED_CLASSES:
             raise ValueError(
@@ -90,16 +94,28 @@ class MultiDiseaseModelService:
 
         self.model = resnet50(weights=None)
 
-        # Checkpoint has direct fc.weight and fc.bias
-        self.model.fc = nn.Linear(
-            self.model.fc.in_features,
-            len(self.class_names)
-        )
+        state_dict = checkpoint["model_state_dict"]
+
+        # FIX: new checkpoints have Sequential head (Dropout + Linear),
+        # old ones have a plain Linear head. Detect automatically.
+        if "fc.1.weight" in state_dict:
+            self.model.fc = nn.Sequential(
+                nn.Dropout(p=0.3),
+                nn.Linear(
+                    self.model.fc.in_features,
+                    len(self.class_names)
+                )
+            )
+        else:
+            self.model.fc = nn.Linear(
+                self.model.fc.in_features,
+                len(self.class_names)
+            )
 
         # Load trained weights
 
         self.model.load_state_dict(
-            checkpoint["model_state_dict"],
+            state_dict,
             strict=True
         )
 
@@ -111,9 +127,13 @@ class MultiDiseaseModelService:
 
         self.epoch = checkpoint["epoch"]
 
-        self.best_accuracy = (
-            checkpoint["best_accuracy"] * 100
-        )
+        # FIX: new checkpoints store "best_val_f1" (no "best_accuracy")
+        if "best_accuracy" in checkpoint:
+            self.best_accuracy = checkpoint["best_accuracy"] * 100
+            best_metric_name = "Best Accuracy"
+        else:
+            self.best_accuracy = checkpoint["best_val_f1"] * 100
+            best_metric_name = "Best Validation Macro F1"
 
         print("\n====================================")
         print("   VETSIGHT RESNET50 DISEASE MODEL")
@@ -125,7 +145,7 @@ class MultiDiseaseModelService:
         print("Epoch:", self.epoch)
 
         print(
-            "Best Accuracy:",
+            best_metric_name + ":",
             round(self.best_accuracy, 2),
             "%"
         )
