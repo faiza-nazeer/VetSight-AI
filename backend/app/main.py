@@ -11,7 +11,6 @@ from app.db.mongo import close_client, ensure_indexes
 # =====================================================
 
 from app.api.v1.farms import router as farm_router
-from app.api.v1.cattle import router as cattle_router
 from app.api.v1.predictions import router as prediction_router
 from app.api.v1.uploads import router as upload_router
 
@@ -90,17 +89,6 @@ app.include_router(
     farm_router,
     prefix="/api/v1",
     tags=["Farms"]
-)
-
-
-# =====================================================
-# REGISTER CATTLE ROUTER
-# =====================================================
-
-app.include_router(
-    cattle_router,
-    prefix="/api/v1",
-    tags=["Cattle"]
 )
 
 

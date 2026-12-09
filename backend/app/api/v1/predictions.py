@@ -36,7 +36,6 @@ def clean_image_path(path) -> str:
 def format_prediction(
     prediction: dict,
     image: dict = None,
-    cattle: dict = None,
     base_url: str = ""
 ) -> dict:
 
@@ -52,31 +51,20 @@ def format_prediction(
         "gender": prediction.get("gender"),
         "weight_kg": prediction.get("weight_kg"),
         "prediction_status": prediction.get("prediction_status", "completed"),
-        "cattle_id": str(prediction["cattleId"]) if prediction.get("cattleId") is not None else None,
-        "tag_number": cattle.get("tag_number") if cattle else None,
         "image_path": image_path or None,
         "image_url": f"{base_url}/{image_path}" if image_path else None,
         "created_at": prediction.get("createdAt")
     }
 
 
-def load_extras(db, predictions: list):
-    """Load the image and cattle of many predictions with only two queries."""
-    images = {
+def load_images(db, predictions: list) -> dict:
+    """Load the image of many predictions with only one query."""
+    return {
         i["_id"]: i
         for i in db.cattle_images.find(
             {"_id": {"$in": [p["imageId"] for p in predictions]}}
         )
     }
-
-    cattle = {
-        c["_id"]: c
-        for c in db.cattle.find(
-            {"_id": {"$in": [p["cattleId"] for p in predictions if p.get("cattleId") is not None]}}
-        )
-    }
-
-    return images, cattle
 
 
 # =====================================================
@@ -105,16 +93,8 @@ def create_prediction(
             detail="Cattle image not found"
         )
 
-    cattle = db.cattle.find_one({"_id": image["cattleId"]})
-
-    if not cattle:
-        raise HTTPException(
-            status_code=404,
-            detail="Cattle not found"
-        )
-
     # The image's farm must belong to the logged-in user
-    farm = get_owned_farm_or_404(db, cattle["farmId"], user)
+    farm = get_owned_farm_or_404(db, image["farmId"], user)
 
     existing = db.disease_predictions.find_one({"imageId": image["_id"]})
 
@@ -127,12 +107,11 @@ def create_prediction(
     document = {
         "_id": next_prediction_id(db),
         "farmId": farm["_id"],
-        "cattleId": cattle["_id"],
         "imageId": image["_id"],
         "predicted_disease": prediction_data.predicted_disease,
         "confidence": prediction_data.confidence,
         "age_years": prediction_data.age_years,
-        "gender": prediction_data.gender or cattle.get("gender"),
+        "gender": prediction_data.gender,
         "weight_kg": prediction_data.weight_kg,
         "prediction_status": prediction_data.prediction_status,
         "createdAt": datetime.now(timezone.utc)
@@ -152,7 +131,6 @@ def create_prediction(
     return format_prediction(
         saved,
         image=image,
-        cattle=cattle,
         base_url=str(request.base_url).rstrip("/")
     )
 
@@ -183,14 +161,13 @@ def get_all_predictions(
 
     predictions = list(db.disease_predictions.find(query).sort("_id", -1))
 
-    images, cattle = load_extras(db, predictions)
+    images = load_images(db, predictions)
     base_url = str(request.base_url).rstrip("/")
 
     return [
         format_prediction(
             p,
             image=images.get(p["imageId"]),
-            cattle=cattle.get(p.get("cattleId")),
             base_url=base_url
         )
         for p in predictions
@@ -223,11 +200,10 @@ def get_prediction(
             detail="Prediction not found"
         )
 
-    images, cattle = load_extras(db, [prediction])
+    images = load_images(db, [prediction])
 
     return format_prediction(
         prediction,
         image=images.get(prediction["imageId"]),
-        cattle=cattle.get(prediction.get("cattleId")),
         base_url=str(request.base_url).rstrip("/")
     )

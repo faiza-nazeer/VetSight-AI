@@ -23,7 +23,6 @@ from app.core.auth import (
     my_farm_ids,
     to_farm_id,
     to_image_id,
-    to_object_id,
 )
 from app.db.mongo import get_db, next_image_id, next_prediction_id
 
@@ -75,13 +74,13 @@ async def detect_disease(
     user: CurrentUser = Depends(get_current_user)
 ):
     saved_file_path = None
-    inserted = {"cattle": None, "image": None, "prediction": None}
+    inserted = {"image": None, "prediction": None}
 
     try:
         # 1. Verify selected farm belongs to the logged-in user
         farm = get_owned_farm_or_404(db, farmId, user)
 
-        # 2. Validate cattle details
+        # 2. Validate animal details
         if not 0 <= ageYears <= 30:
             raise HTTPException(
                 400, "Age must be between 0 and 30 years"
@@ -95,9 +94,9 @@ async def detect_disease(
                 detail="Gender must be Male or Female"
             )
 
-        if weightKg is not None and weightKg <= 0:
+        if weightKg is not None and weightKg <= 10:
             raise HTTPException(
-                400, "Weight must be greater than zero"
+                400, "Weight must be greater than 10"
             )
 
         # 3. Validate file
@@ -187,11 +186,7 @@ async def detect_disease(
         predicted_disease = disease_result["predicted_disease"]
         confidence = float(disease_result["confidence"])
 
-        # 7. Generate identifiers and filename
-        unique_tag = (
-            f"VS-{str(farm['_id']).zfill(3)}-{uuid.uuid4().hex[:12].upper()}"
-        )
-
+        # 7. Generate filename
         filename = f"{uuid.uuid4().hex}{extension}"
 
         file_path = UPLOAD_DIR / filename
@@ -208,30 +203,18 @@ async def detect_disease(
 
         now = datetime.now(timezone.utc)
 
-        # 9. Create cattle record
-        inserted["cattle"] = db.cattle.insert_one({
-            "farmId": farm["_id"],
-            "tag_number": unique_tag,
-            "animal_type": "Cattle",
-            "gender": gender,
-            "age_months": round(ageYears * 12),
-            "createdAt": now
-        }).inserted_id
-
-        # 10. Create cattle image record
+        # 9. Create image record (belongs directly to the farm)
         inserted["image"] = db.cattle_images.insert_one({
             "_id": next_image_id(db),  # 1, 2, 3 ... in upload order
-            "cattleId": inserted["cattle"],
             "farmId": farm["_id"],
             "image_path": str(relative_path),
             "uploadedAt": now
         }).inserted_id
 
-        # 11. Create disease prediction record
+        # 10. Create disease prediction record
         inserted["prediction"] = db.disease_predictions.insert_one({
             "_id": next_prediction_id(db),  # 1, 2, 3 ... detection id
             "farmId": farm["_id"],
-            "cattleId": inserted["cattle"],
             "imageId": inserted["image"],
             "predicted_disease": predicted_disease,
             "confidence": confidence,
@@ -244,7 +227,7 @@ async def detect_disease(
 
         saved_file_path = None
 
-        # 12. Frontend-compatible response
+        # 11. Frontend-compatible response
         return {
             "message": "Disease detection completed successfully",
 
@@ -252,10 +235,7 @@ async def detect_disease(
             "detectionId": str(inserted["prediction"]),
 
             "farmId": str(farm["_id"]),
-            "cattleId": str(inserted["cattle"]),
             "imageId": str(inserted["image"]),
-
-            "tagNumber": unique_tag,
 
             "ageYears": ageYears,
             "gender": gender,
@@ -297,9 +277,6 @@ def _rollback(db, inserted, saved_file_path):
     if inserted.get("image"):
         db.cattle_images.delete_one({"_id": inserted["image"]})
 
-    if inserted.get("cattle"):
-        db.cattle.delete_one({"_id": inserted["cattle"]})
-
     if saved_file_path:
         saved_file_path.unlink(missing_ok=True)
 
@@ -336,12 +313,6 @@ def get_health_records(
         for i in db.cattle_images.find({"_id": {"$in": image_ids}})
     }
 
-    cattle_ids = list({i["cattleId"] for i in images.values()})
-    cattle_map = {
-        c["_id"]: c
-        for c in db.cattle.find({"_id": {"$in": cattle_ids}})
-    }
-
     records = []
     base_url = str(request.base_url).rstrip("/")
 
@@ -352,20 +323,12 @@ def get_health_records(
         if not image:
             continue
 
-        cattle = cattle_map.get(image["cattleId"])
-
-        if not cattle:
-            continue
-
         records.append({
             "_id": str(prediction["_id"]),
             "detectionId": str(prediction["_id"]),
 
             "farmId": str(prediction["farmId"]),
-            "cattleId": str(cattle["_id"]),
             "imageId": str(image["_id"]),
-
-            "tagNumber": cattle["tag_number"],
 
             "ageYears": prediction.get("age_years"),
             "gender": prediction.get("gender"),
@@ -384,75 +347,19 @@ def get_health_records(
 
 
 # =====================================================
-# HELPERS: cattle / image must belong to the user's farms
+# HELPER: image must belong to the user's farms
 # =====================================================
-
-def get_owned_cattle_or_404(db, cattle_id, user: CurrentUser):
-    cattle = db.cattle.find_one({
-        "_id": to_object_id(cattle_id, "Cattle not found"),
-        "farmId": {"$in": my_farm_ids(db, user)}
-    })
-
-    if not cattle:
-        raise HTTPException(404, "Cattle not found")
-
-    return cattle
-
 
 def get_owned_image_or_404(db, image_id, user: CurrentUser):
     image_record = db.cattle_images.find_one({
-        "_id": to_image_id(image_id)
+        "_id": to_image_id(image_id),
+        "farmId": {"$in": my_farm_ids(db, user)}
     })
 
     if not image_record:
         raise HTTPException(404, "Cattle image not found")
 
-    cattle = db.cattle.find_one({
-        "_id": image_record["cattleId"],
-        "farmId": {"$in": my_farm_ids(db, user)}
-    })
-
-    if not cattle:
-        raise HTTPException(404, "Cattle image not found")
-
-    return image_record, cattle
-
-
-# =====================================================
-# GET ALL IMAGES OF A CATTLE
-# GET /api/v1/uploads/cattle-images/{cattle_id}
-# =====================================================
-
-@router.get("/uploads/cattle-images/{cattle_id}")
-def get_cattle_images(
-    cattle_id: str,
-    db=Depends(get_db),
-    user: CurrentUser = Depends(get_current_user)
-):
-
-    cattle = get_owned_cattle_or_404(db, cattle_id, user)
-
-    images = list(
-        db.cattle_images.find(
-            {"cattleId": cattle["_id"]}
-        ).sort("_id", -1)
-    )
-
-    return {
-        "cattleId": str(cattle["_id"]),
-        "farmId": str(cattle["farmId"]),
-        "totalImages": len(images),
-
-        "images": [
-            {
-                "imageId": str(img["_id"]),
-                "cattleId": str(img["cattleId"]),
-                "imagePath": clean_image_path(img["image_path"]),
-                "uploadedAt": img.get("uploadedAt")
-            }
-            for img in images
-        ]
-    }
+    return image_record
 
 
 # =====================================================
@@ -467,12 +374,11 @@ def get_cattle_image(
     user: CurrentUser = Depends(get_current_user)
 ):
 
-    image_record, cattle = get_owned_image_or_404(db, image_id, user)
+    image_record = get_owned_image_or_404(db, image_id, user)
 
     return {
         "imageId": str(image_record["_id"]),
-        "farmId": str(cattle["farmId"]),
-        "cattleId": str(image_record["cattleId"]),
+        "farmId": str(image_record["farmId"]),
         "imagePath": clean_image_path(image_record["image_path"]),
         "uploadedAt": image_record.get("uploadedAt")
     }
@@ -490,7 +396,7 @@ def delete_cattle_image(
     user: CurrentUser = Depends(get_current_user)
 ):
 
-    image_record, _ = get_owned_image_or_404(db, image_id, user)
+    image_record = get_owned_image_or_404(db, image_id, user)
 
     file_path = BASE_DIR / image_record["image_path"]
 

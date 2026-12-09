@@ -63,16 +63,6 @@ class DiseasePredictionResponse(BaseModel):
 
     prediction_status: str
 
-    cattle_id: Optional[str] = Field(
-        default=None,
-        serialization_alias="cattleId"
-    )
-
-    tag_number: Optional[str] = Field(
-        default=None,
-        serialization_alias="tagNumber"
-    )
-
     image_path: Optional[str] = Field(
         default=None,
         serialization_alias="imagePath"

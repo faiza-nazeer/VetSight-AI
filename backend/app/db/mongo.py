@@ -92,8 +92,7 @@ def ensure_indexes() -> None:
     sync_prediction_counter(db)
 
     db.farms.create_index([("ownerId", ASCENDING)])
-    db.cattle.create_index([("farmId", ASCENDING)])
-    db.cattle_images.create_index([("cattleId", ASCENDING)])
+    db.cattle_images.create_index([("farmId", ASCENDING)])
     db.disease_predictions.create_index([("farmId", ASCENDING)])
     db.disease_predictions.create_index([("imageId", ASCENDING)])
 

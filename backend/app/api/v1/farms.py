@@ -102,14 +102,9 @@ def delete_farm(
 ):
     farm = get_owned_farm_or_404(db, farm_id, user)
 
-    cattle_ids = [
-        c["_id"] for c in db.cattle.find({"farmId": farm["_id"]}, {"_id": 1})
-    ]
-
     # Remove everything that belongs to this farm
     db.disease_predictions.delete_many({"farmId": farm["_id"]})
-    db.cattle_images.delete_many({"cattleId": {"$in": cattle_ids}})
-    db.cattle.delete_many({"farmId": farm["_id"]})
+    db.cattle_images.delete_many({"farmId": farm["_id"]})
     db.farms.delete_one({"_id": farm["_id"]})
 
     return None
