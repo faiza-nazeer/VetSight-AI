@@ -1,4 +1,3 @@
-
 from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional
 from datetime import datetime
@@ -6,7 +5,7 @@ from datetime import datetime
 
 class DiseasePredictionCreate(BaseModel):
 
-    image_id: int = Field(..., gt=0)
+    image_id: str = Field(..., min_length=1)
 
     predicted_disease: str = Field(
         ...,
@@ -38,11 +37,11 @@ class DiseasePredictionCreate(BaseModel):
 
 class DiseasePredictionResponse(BaseModel):
 
-    id: int = Field(serialization_alias="_id")
+    id: str = Field(serialization_alias="_id")
 
-    farm_id: int = Field(serialization_alias="farmId")
+    farm_id: str = Field(serialization_alias="farmId")
 
-    image_id: int = Field(serialization_alias="imageId")
+    image_id: str = Field(serialization_alias="imageId")
 
     predicted_disease: str = Field(
         serialization_alias="disease"
@@ -63,6 +62,26 @@ class DiseasePredictionResponse(BaseModel):
     )
 
     prediction_status: str
+
+    cattle_id: Optional[str] = Field(
+        default=None,
+        serialization_alias="cattleId"
+    )
+
+    tag_number: Optional[str] = Field(
+        default=None,
+        serialization_alias="tagNumber"
+    )
+
+    image_path: Optional[str] = Field(
+        default=None,
+        serialization_alias="imagePath"
+    )
+
+    image_url: Optional[str] = Field(
+        default=None,
+        serialization_alias="imageUrl"
+    )
 
     created_at: Optional[datetime] = Field(
         default=None,

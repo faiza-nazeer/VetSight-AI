@@ -1,9 +1,15 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from datetime import datetime, timezone
 
-from app.db.database import get_db
-from app.models.cattle import Cattle
-from app.models.farm import Farm
+from fastapi import APIRouter, Depends, HTTPException
+
+from app.core.auth import (
+    CurrentUser,
+    get_current_user,
+    get_owned_farm_or_404,
+    my_farm_ids,
+    to_object_id,
+)
+from app.db.mongo import get_db
 from app.schemas.cattle import CattleCreate, CattleResponse, CattleUpdate
 
 router = APIRouter(
@@ -12,26 +18,46 @@ router = APIRouter(
 )
 
 
+def format_cattle(cattle: dict) -> dict:
+    return {
+        "id": str(cattle["_id"]),
+        "farm_id": str(cattle["farmId"]),
+        "tag_number": cattle["tag_number"],
+        "animal_type": cattle.get("animal_type", "Cattle"),
+        "breed": cattle.get("breed"),
+        "gender": cattle["gender"],
+        "age_months": cattle.get("age_months"),
+        "created_at": cattle.get("createdAt"),
+    }
+
+
+def get_owned_cattle_or_404(db, cattle_id, user: CurrentUser) -> dict:
+    """Cattle that belongs to one of the user's farms, else 404."""
+    cattle = db.cattle.find_one({
+        "_id": to_object_id(cattle_id, "Cattle not found"),
+        "farmId": {"$in": my_farm_ids(db, user)}
+    })
+
+    if not cattle:
+        raise HTTPException(status_code=404, detail="Cattle not found")
+
+    return cattle
+
+
 # Register new cattle
 @router.post("/", response_model=CattleResponse, status_code=201)
 def create_cattle(
     cattle_data: CattleCreate,
-    db: Session = Depends(get_db)
+    db=Depends(get_db),
+    user: CurrentUser = Depends(get_current_user)
 ):
-    farm = db.query(Farm).filter(
-        Farm.id == cattle_data.farm_id
-    ).first()
+    # Farm must belong to the logged-in user
+    farm = get_owned_farm_or_404(db, cattle_data.farm_id, user)
 
-    if not farm:
-        raise HTTPException(
-            status_code=404,
-            detail="Farm not found"
-        )
-
-    existing = db.query(Cattle).filter(
-        Cattle.tag_number == cattle_data.tag_number,
-        Cattle.farm_id == cattle_data.farm_id
-    ).first()
+    existing = db.cattle.find_one({
+        "tag_number": cattle_data.tag_number,
+        "farmId": farm["_id"]
+    })
 
     if existing:
         raise HTTPException(
@@ -39,70 +65,74 @@ def create_cattle(
             detail="Tag number already exists in this farm"
         )
 
-    new_cattle = Cattle(**cattle_data.model_dump())
+    document = cattle_data.model_dump()
+    document.pop("farm_id")
+    document["farmId"] = farm["_id"]
+    document["createdAt"] = datetime.now(timezone.utc)
 
-    db.add(new_cattle)
-    db.commit()
-    db.refresh(new_cattle)
+    result = db.cattle.insert_one(document)
 
-    return new_cattle
+    return format_cattle(db.cattle.find_one({"_id": result.inserted_id}))
 
 
-# Get all cattle
+# Get all cattle (only of the user's farms)
 @router.get("/", response_model=list[CattleResponse])
-def get_all_cattle(db: Session = Depends(get_db)):
-    return db.query(Cattle).order_by(Cattle.id.desc()).all()
+def get_all_cattle(
+    db=Depends(get_db),
+    user: CurrentUser = Depends(get_current_user)
+):
+    cattle = db.cattle.find(
+        {"farmId": {"$in": my_farm_ids(db, user)}}
+    ).sort("_id", -1)
+
+    return [format_cattle(c) for c in cattle]
 
 
 # Get cattle by ID
 @router.get("/{cattle_id}", response_model=CattleResponse)
-def get_cattle(cattle_id: int, db: Session = Depends(get_db)):
-    cattle = db.query(Cattle).filter(
-        Cattle.id == cattle_id
-    ).first()
-
-    if not cattle:
-        raise HTTPException(status_code=404, detail="Cattle not found")
-
-    return cattle
+def get_cattle(
+    cattle_id: str,
+    db=Depends(get_db),
+    user: CurrentUser = Depends(get_current_user)
+):
+    return format_cattle(get_owned_cattle_or_404(db, cattle_id, user))
 
 
 # Update cattle
 @router.put("/{cattle_id}", response_model=CattleResponse)
 def update_cattle(
-    cattle_id: int,
+    cattle_id: str,
     cattle_data: CattleUpdate,
-    db: Session = Depends(get_db)
+    db=Depends(get_db),
+    user: CurrentUser = Depends(get_current_user)
 ):
-    cattle = db.query(Cattle).filter(
-        Cattle.id == cattle_id
-    ).first()
-
-    if not cattle:
-        raise HTTPException(status_code=404, detail="Cattle not found")
+    cattle = get_owned_cattle_or_404(db, cattle_id, user)
 
     update_data = cattle_data.model_dump(exclude_unset=True)
 
-    for key, value in update_data.items():
-        setattr(cattle, key, value)
+    if update_data:
+        db.cattle.update_one({"_id": cattle["_id"]}, {"$set": update_data})
 
-    db.commit()
-    db.refresh(cattle)
-
-    return cattle
+    return format_cattle(db.cattle.find_one({"_id": cattle["_id"]}))
 
 
 # Delete cattle
 @router.delete("/{cattle_id}")
-def delete_cattle(cattle_id: int, db: Session = Depends(get_db)):
-    cattle = db.query(Cattle).filter(
-        Cattle.id == cattle_id
-    ).first()
+def delete_cattle(
+    cattle_id: str,
+    db=Depends(get_db),
+    user: CurrentUser = Depends(get_current_user)
+):
+    cattle = get_owned_cattle_or_404(db, cattle_id, user)
 
-    if not cattle:
-        raise HTTPException(status_code=404, detail="Cattle not found")
+    image_ids = [
+        i["_id"] for i in db.cattle_images.find(
+            {"cattleId": cattle["_id"]}, {"_id": 1}
+        )
+    ]
 
-    db.delete(cattle)
-    db.commit()
+    db.disease_predictions.delete_many({"imageId": {"$in": image_ids}})
+    db.cattle_images.delete_many({"cattleId": cattle["_id"]})
+    db.cattle.delete_one({"_id": cattle["_id"]})
 
     return {"message": "Cattle deleted successfully"}

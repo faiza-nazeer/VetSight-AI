@@ -32,7 +32,7 @@ class FarmUpdate(BaseModel):
 
 
 class FarmResponse(BaseModel):
-    id: int
+    id: str
     farm_name: str
     owner_name: str
 

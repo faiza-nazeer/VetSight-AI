@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ClipboardList } from 'lucide-react';
@@ -22,6 +21,15 @@ import { districtLabel } from '../../data/punjab';
 import { fmtDate } from '../../utils/format';
 import { diseaseName } from '../../utils/labels';
 import s from '../pages.module.css';
+
+// Backend address (without /api/v1). Change the env name / fallback if yours is different.
+const API_ORIGIN = String(
+  import.meta.env.VITE_API_BASE_URL ||
+    import.meta.env.VITE_API_URL ||
+    'http://localhost:8000'
+)
+  .replace(/\/+$/, '')
+  .replace(/\/api\/v1$/, '');
 
 // Supports both backend and old mock response formats
 
@@ -66,14 +74,28 @@ const getDisease = (r) =>
 const getConfidence = (r) =>
   r?.confidence ?? r?.diagnosis?.confidence ?? null;
 
-const getImageUrl = (r) =>
-  r?.diagnosis?.imageUrl ||
-  r?.imageUrl ||
-  r?.image_url ||
-  r?.uploadedImageUrl ||
-  r?.uploadedImage?.url ||
-  r?.image?.url ||
-  '';
+const getImageUrl = (r) => {
+  // 1) a ready-made full link from the backend
+  const direct =
+    r?.diagnosis?.imageUrl ||
+    r?.imageUrl ||
+    r?.image_url ||
+    r?.uploadedImageUrl ||
+    r?.uploadedImage?.url ||
+    r?.image?.url ||
+    '';
+
+  if (direct) return direct;
+
+  // 2) otherwise build it from the saved path: uploads/cattle/xxx.jpg
+  const path = r?.imagePath || r?.image_path || r?.diagnosis?.imagePath || '';
+
+  if (!path) return '';
+
+  if (/^https?:\/\//i.test(path)) return path;
+
+  return `${API_ORIGIN}/${String(path).replace(/\\/g, '/').replace(/^\/+/, '')}`;
+};
 
 const getStatus = (r) =>
   r?.prediction_status || r?.predictionStatus || r?.status || '';
@@ -85,21 +107,14 @@ const getGender = (gender) => {
   if (!gender) return '';
   return String(gender).toLowerCase();
 };
+
 const getRecordDate = (record, lang) => {
   const date =
     record?.createdAt ??
     record?.created_at ??
     record?.createdAtUtc ??
     null;
-  console.log('RECORD DATE DEBUG:', {
-  rawCreatedAt: date,
-  parsedDate: new Date(date).toString(),
-  isoDate: new Date(date).toISOString(),
-  pakistanDate: new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Karachi',
-    dateStyle: 'full',
-  }).format(new Date(date)),
-});
+
   if (!date) return '–';
 
   const parsedDate = new Date(date);
@@ -149,20 +164,20 @@ export default function Records() {
   const [open, setOpen] = useState(null);
 
   const rows = useMemo(() => {
-  if (!data) return [];
+    if (!data) return [];
 
-  return data.records.filter((r) => {
-    const disease = getDisease(r);
+    return data.records.filter((r) => {
+      const disease = getDisease(r);
 
-    const matchesFarm =
-      !farm || getFarmId(r) === String(farm);
+      const matchesFarm =
+        !farm || getFarmId(r) === String(farm);
 
-    const matchesDisease =
-      !dis || disease === normalizeDisease(dis);
+      const matchesDisease =
+        !dis || disease === normalizeDisease(dis);
 
-    return matchesFarm && matchesDisease;
-  });
-}, [data, farm, dis]);
+      return matchesFarm && matchesDisease;
+    });
+  }, [data, farm, dis]);
 
   if (loading) return <Loading />;
 
@@ -183,16 +198,16 @@ export default function Records() {
   };
 
   const diseaseLabel = (record) => {
-  const disease = getDisease(record);
+    const disease = getDisease(record);
 
-  const found = diseases.find(
-    (d) => normalizeDisease(d.id) === disease
-  );
+    const found = diseases.find(
+      (d) => normalizeDisease(d.id) === disease
+    );
 
-  return found
-    ? getDiseaseDropdownLabel(found)
-    : disease || '–';
-};
+    return found
+      ? getDiseaseDropdownLabel(found)
+      : disease || '–';
+  };
 
   return (
     <>
@@ -208,40 +223,40 @@ export default function Records() {
 
       <div className={s.filters}>
         <Field label={t('rec.farm')} htmlFor="ff">
-  <Select
-    id="ff"
-    value={farm}
-    onChange={(e) => setFarm(e.target.value)}
-  >
-    <option value="">{t('common.all')}</option>
+          <Select
+            id="ff"
+            value={farm}
+            onChange={(e) => setFarm(e.target.value)}
+          >
+            <option value="">{t('common.all')}</option>
 
-    {farms.map((f) => (
-      <option key={f._id} value={String(f._id)}>
-        {f._id}
-      </option>
-    ))}
-  </Select>
-</Field>
+            {farms.map((f) => (
+              <option key={f._id} value={String(f._id)}>
+                {f._id}
+              </option>
+            ))}
+          </Select>
+        </Field>
 
-       <Field label={t('rec.disease')} htmlFor="fd">
-  <Select
-    id="fd"
-    value={dis}
-    onChange={(e) => setDis(e.target.value)}
-  >
-    <option value="">{t('common.all')}</option>
+        <Field label={t('rec.disease')} htmlFor="fd">
+          <Select
+            id="fd"
+            value={dis}
+            onChange={(e) => setDis(e.target.value)}
+          >
+            <option value="">{t('common.all')}</option>
 
-    {diseases.map((d) => {
-      const normalizedId = normalizeDisease(d.id);
+            {diseases.map((d) => {
+              const normalizedId = normalizeDisease(d.id);
 
-      return (
-        <option key={d.id} value={normalizedId}>
-          {getDiseaseDropdownLabel(d)}
-        </option>
-      );
-    })}
-  </Select>
-</Field>
+              return (
+                <option key={d.id} value={normalizedId}>
+                  {getDiseaseDropdownLabel(d)}
+                </option>
+              );
+            })}
+          </Select>
+        </Field>
       </div>
 
       <Card pad={false}>
@@ -389,6 +404,10 @@ export default function Records() {
 
                 <p className={`${s.muted} ${s.small}`}>
                   Image ID: {open.imageId ?? '–'}
+                </p>
+
+                <p className={`${s.muted} ${s.small}`}>
+                  Detection ID: {open._id ?? '–'}
                 </p>
 
                 <p className={`${s.muted} ${s.small}`}>

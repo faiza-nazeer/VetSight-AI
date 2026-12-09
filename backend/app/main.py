@@ -1,8 +1,10 @@
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
 
 from app.core.config import settings
+from app.db.mongo import close_client, ensure_indexes
 
 # =====================================================
 # API ROUTER IMPORTS
@@ -41,6 +43,16 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# =====================================================
+# SERVE UPLOADED CATTLE IMAGES  ->  http://localhost:8000/uploads/cattle/xxx.jpg
+# =====================================================
+
+UPLOADS_DIR = Path(__file__).resolve().parents[1] / "uploads"
+UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+
+app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
 
 
 # =====================================================
@@ -121,9 +133,17 @@ app.include_router(
 @app.on_event("startup")
 async def startup_event():
 
+    ensure_indexes()
+
     print("\n======================================")
     print("       VETSIGHT AI BACKEND")
     print("======================================")
     print("FastAPI application started")
     print("API Version: v1")
     print("======================================\n")
+
+
+@app.on_event("shutdown")
+async def shutdown_event():
+
+    close_client()

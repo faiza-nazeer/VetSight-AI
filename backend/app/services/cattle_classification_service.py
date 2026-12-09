@@ -16,7 +16,7 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 MODEL_PATH = (
     BASE_DIR
     / "models"
-    / "cattle_classifier"
+    / "new_cattle_classifier"
     / "cattle_resnet50_best.pth"
 )
 

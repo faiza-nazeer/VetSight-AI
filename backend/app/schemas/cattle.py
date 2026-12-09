@@ -6,7 +6,7 @@ from datetime import datetime
 
 class CattleCreate(BaseModel):
 
-    farm_id: int = Field(..., gt=0)
+    farm_id: str = Field(..., min_length=1)
 
     tag_number: str = Field(
         ...,
@@ -39,8 +39,8 @@ class CattleUpdate(BaseModel):
 
 class CattleResponse(BaseModel):
 
-    id: int
-    farm_id: int
+    id: str
+    farm_id: str
     tag_number: str
 
     animal_type: str
