@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import admin, auth, users
+from app.api.v1.endpoints import admin, appointments, auth, users
 
 router = APIRouter()
 
@@ -15,3 +15,4 @@ def health_check():
 router.include_router(auth.router)
 router.include_router(users.router)
 router.include_router(admin.router)
+router.include_router(appointments.router)

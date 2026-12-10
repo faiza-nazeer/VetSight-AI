@@ -65,6 +65,24 @@ const updateProfileWithFastAPI = async (payload) => d(authHttp.patch('/users/me'
 const saveAvailabilityWithFastAPI = async (slots) =>
   d(authHttp.put('/users/me/availability', { availableSlots: slots }));
 
+// Approved vets (with their future slots) from the real MongoDB users collection.
+const listVetsWithFastAPI = async (region) =>
+  d(authHttp.get('/users/vets', { params: region ? { region } : {} }));
+
+// Appointments and prescriptions (real MongoDB, auth backend on port 8001).
+const listAppointmentsWithFastAPI = async () => d(authHttp.get('/appointments'));
+
+const bookAppointmentWithFastAPI = async (payload) =>
+  d(authHttp.post('/appointments', payload));
+
+const updateAppointmentWithFastAPI = async (id, payload) =>
+  d(authHttp.patch(`/appointments/${id}`, payload));
+
+const savePrescriptionWithFastAPI = async (appointmentId, payload) =>
+  d(authHttp.post(`/appointments/${appointmentId}/prescription`, payload));
+
+const listPrescriptionsWithFastAPI = async () => d(authHttp.get('/prescriptions'));
+
 const adminUsersWithFastAPI = async () => d(authHttp.get('/admin/users'));
 
 const adminSetUserStatusWithFastAPI = async (id, status) =>
@@ -285,6 +303,12 @@ export const api = {
   me: getMeWithFastAPI,
   updateProfile: updateProfileWithFastAPI,
   saveAvailability: saveAvailabilityWithFastAPI,
+  listVets: listVetsWithFastAPI,
+  listAppointments: listAppointmentsWithFastAPI,
+  bookAppointment: bookAppointmentWithFastAPI,
+  updateAppointment: updateAppointmentWithFastAPI,
+  savePrescription: savePrescriptionWithFastAPI,
+  listPrescriptions: listPrescriptionsWithFastAPI,
   adminUsers: adminUsersWithFastAPI,
   adminSetUserStatus: adminSetUserStatusWithFastAPI,
   adminDeleteUser: adminDeleteUserWithFastAPI,
